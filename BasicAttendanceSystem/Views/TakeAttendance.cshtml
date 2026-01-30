@@ -1,0 +1,128 @@
+﻿@model List<BasicAttendanceSystem.Controllers.AttendanceViewModel>
+
+@{
+    ViewData["Title"] = "Take Attendance";
+}
+
+<div class="container">
+    <h2 class="mt-4">@ViewBag.TodayDate</h2>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-calendar-check"></i> Today's Attendance
+            </h4>
+        </div>
+        <div class="card-body">
+            @if (Model.Count == 0)
+            {
+                <div class="alert alert-warning">
+                    No employees found. Please add employees first.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Employee Name</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                                <th>Clock In</th>
+                                <th>Clock Out</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var emp in Model)
+                            {
+                                <tr>
+                                    <td>@emp.EmployeeId</td>
+                                    <td>@emp.EmployeeName</td>
+                                    <td>@emp.Department</td>
+                                    <td>
+                                        @if (emp.Status == "Present")
+                                        {
+                                            <span class="badge bg-success">Present</span>
+                                        }
+                                        else if (emp.Status == "Late")
+                                        {
+                                            <span class="badge bg-warning">Late</span>
+                                        }
+                                        else if (emp.Status == "Left")
+                                        {
+                                            <span class="badge bg-info">Left</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Absent</span>
+                                        }
+                                    </td>
+                                    <td>@(emp.ClockInTime ?? "-")</td>
+                                    <td>@(emp.ClockOutTime ?? "-")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button class="btn btn-success"
+                                                    onclick="markAttendance(@emp.EmployeeId, 'Present')"
+                                                    @(emp.Status == "Present" ? "disabled" : "")>
+                                                <i class="fas fa-check"></i> Present
+                                            </button>
+                                            <button class="btn btn-warning"
+                                                    onclick="markAttendance(@emp.EmployeeId, 'Late')"
+                                                    @(emp.Status == "Late" ? "disabled" : "")>
+                                                <i class="fas fa-clock"></i> Late
+                                            </button>
+                                            <button class="btn btn-danger"
+                                                    onclick="markAttendance(@emp.EmployeeId, 'Absent')"
+                                                    @(emp.Status == "Absent" ? "disabled" : "")>
+                                                <i class="fas fa-times"></i> Absent
+                                            </button>
+                                            @if (emp.Status == "Present" && string.IsNullOrEmpty(emp.ClockOutTime))
+                                            {
+                                                <button class="btn btn-info"
+                                                        onclick="markAttendance(@emp.EmployeeId, 'Left')">
+                                                    <i class="fas fa-sign-out-alt"></i> Clock Out
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function markAttendance(employeeId, status) {
+            if (confirm('Mark as ' + status + '?')) {
+                $.ajax({
+                    url: '@Url.Action("MarkAttendance", "Attendance")',
+                    type: 'POST',
+                    data: {
+                        employeeId: employeeId,
+                        status: status,
+                        remarks: ''
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('Network error! Please try again.');
+                    }
+                });
+            }
+        }
+    </script>
+}
